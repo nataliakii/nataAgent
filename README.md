@@ -1,40 +1,47 @@
 # nataAgent
 
-Phase 1 of a TypeScript-based personal AI assistant. The current MVP is a **streaming chat** using the Vercel AI SDK, a configurable Google model, and a read-only UTC clock tool. The agent loop is capped at five model steps per request.
+Universal AI assistant, under active development. TypeScript, Next.js 16, Vercel AI SDK, optional Google / OpenAI model choices, Supabase Auth and PostgreSQL conversation persistence.
 
-## Requirements
+## Setup
 
-- Node.js 20.9 or later
-- An API key from Google AI Studio and an available Google model ID
-
-## Local setup
+Requires Node.js 20.9+, npm, and keys from the providers you choose.
 
 ```bash
 npm install
 cp .env.example .env.local
-# Fill in GOOGLE_GENERATIVE_AI_API_KEY and GOOGLE_MODEL in .env.local
+# Add the model key and model ID in .env.local
+npm run typecheck
+npm run build
 npm run dev
 ```
 
 Open http://localhost:3000.
 
-## Checks
+## Supabase setup
 
-```bash
-npm run typecheck
-npm run build
-```
+1. Create a Supabase project.
+2. Run `supabase/migrations/202612210001_conversations.sql` with the Supabase SQL editor.
+3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local`.
+4. Enable Email OTP / magic link sign-in in Supabase Auth and configure your site URL and redirect allowlist.
+5. Sign in from the app. Each signed-in user can only read/write their own conversations via RLS.
 
-## Current limitations
+Without Supabase configuration you can run a **local development demo only**. The production API refuses anonymous requests if Supabase is absent.
 
-This is **development-only**: no authentication, durable history, usage metering, hard monthly spend cap, database, rate limiting, or multi-model routing yet. Do **not** deploy this API publicly before authentication, abuse protection, and spending limits are implemented. The API key must be stored server-side only. Live model calls require your own credentials and were not exercised when creating this PR.
+## Features in this PR
 
-## Planned stages
+- Google or OpenAI model selector (only configured provider IDs work)
+- Email OTP sign-in and sign-out using Supabase
+- Conversation list, new conversation, autosave of completed responses
+- Row-level security ensuring per-user conversation isolation
+- Authenticated AI API requests when Supabase configured
+- Five-step tool loop with read-only UTC clock
+- CI typecheck/build
 
-1. Chat and streaming
-2. Authentication and PostgreSQL conversation persistence
-3. Model router, tool registry and real execution controls
-4. Retrieval, embeddings and memory (pgvector)
-5. Scheduling, background runs, subagents and cost controls
+## Known limitations and security
 
-The platform is not an independently trained model; it orchestrates third-party or local LLMs.
+- **Development preview; do not deploy publicly yet.** No server-side per-user rate limit or billing hard cap. Valid authenticated users can generate API charges.
+- No live API integration test without your credentials.
+- No embeddings, pgvector memory, background jobs, or subagents yet.
+- Saved conversations are limited to approx. 500KB each.
+- Do not use the `service_role` key in browser code or commit secrets.
+- Model selection supports only provider/model IDs provided in server environment.
