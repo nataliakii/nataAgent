@@ -28,6 +28,16 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Invalid or oversized chat request.' }, { status: 400 });
   }
 
+  // Charge one request against the authenticated user's daily quota before
+  // sending any content to a paid provider. Fail closed if RPC is unavailable.
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    const identity = await verifyUser(request);
+    if (!identity) return Response.json({ error: 'Please sign in first.' }, { status: 401 });
+    const { data: allowed, error: quotaError } = await identity.supabase.rpc('consume_chat_quota');
+    if (quotaError) return Response.json({ error: 'Chat quota service is unavailable.' }, { status: 503 });
+    if (allowed !== true) return Response.json({ error: 'Daily request limit reached.' }, { status: 429 });
+  }
+
   const model = resolveModel(parsed.data.modelChoice);
   if (!model) return Response.json({ error: 'Selected model is not configured on server.' }, { status: 503 });
 
