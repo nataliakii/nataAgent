@@ -12,10 +12,10 @@ const requestSchema = z.object({
 
 export async function POST(request: Request) {
   // A publicly deployed endpoint without login could incur unlimited API charges.
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NODE_ENV === 'production') {
+  if ((!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) && process.env.NODE_ENV === 'production') {
     return Response.json({ error: 'Supabase authentication must be configured in production.' }, { status: 503 });
   }
-  if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
     const identity = await verifyUser(request);
     if (!identity) return Response.json({ error: 'Please sign in first.' }, { status: 401 });
   }

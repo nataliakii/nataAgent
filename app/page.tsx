@@ -131,10 +131,14 @@ function ChatPanel({ chat, model, onSaved, onError }: {
   const [input, setInput] = useState('');
   const transport = useMemo(() => new DefaultChatTransport({
     api: '/api/chat',
-    headers: async () => {
-      if (!db) return {};
-      const { data } = await db.auth.getSession();
-      return data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {};
+    // The transport supports async fetch, not async headers.
+    fetch: async (input, init) => {
+      const headers = new Headers(init?.headers);
+      if (db) {
+        const { data: { session } } = await db.auth.getSession();
+        if (session) headers.set('Authorization', `Bearer ${session.access_token}`);
+      }
+      return fetch(input, { ...init, headers });
     },
     body: () => ({ modelChoice: model }),
   }), [model]);
